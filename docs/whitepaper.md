@@ -643,7 +643,9 @@ However, there are inherent risks with using interest-bearing vaults as collater
 
 ### Custom Collaterals
 
-Vaults can be parameterised to accept any other vault's shares as collateral, even if they are not accepted as collateral by other vaults. This allows users to express their diverse risk preferences without having to split the liquidity of vaults used as collateral.
+Vaults can be parameterised to accept shares from other collateral-compatible vaults, even if those shares are not accepted in other markets. This allows users to express their diverse risk preferences without having to split the liquidity of vaults used as collateral.
+
+ERC-4626 compatibility alone does not make shares eligible as direct collateral. `EulerEarn` shares cannot be used directly as collateral in EVK markets. [`EulerSavingsRate`](#eulersavingsrate) shares are also not supported as direct collateral; see the wrapper configuration below.
 
 Even if a vault _is_ available as collateral in other vaults, a specialised vault can specify a different (higher or lower) LTV and/or different price oracles. Even though the collateral is sourced from the same vault, different loans can be governed by different configurations.
 
@@ -733,7 +735,11 @@ Synthetic assets use a different interest rate model than the standard vaults. T
 
 ### `EulerSavingsRate`
 
-`EulerSavingsRate` is a ERC-4626 compatible vault which allows users to deposit the underlying asset and receive interest in the form of the same underlying asset. On withdraw, redeem and transfers the accountStatus of the user is checked by calling the EVC, allowing it to be used as collateral by other vaults.
+`EulerSavingsRate` (ESR) is an ERC-4626 vault that lets users deposit an asset and earn interest in that same asset. ESR shares are not supported as direct collateral in EVK markets.
+
+To use ESR exposure as collateral, deposit ESR shares into an `EVault` configured as a non-borrowable wrapper whose underlying asset (`asset()`) is the ESR share token. The borrowing vault must configure borrow and liquidation LTVs for the wrapper shares and use an oracle that can price them in its unit of account. In the EVC, enable the wrapper, not the ESR vault, as collateral for the borrowing account.
+
+The oracle can price the wrapper shares by converting them to ESR shares, then converting those to the ESR underlying asset and pricing that asset in the borrowing vault's unit of account.
 
 Any address can transfer the underlying asset into the vault and call `gulp()` which will distribute it to share holders in the vault over a "smeared" two week period. Accrued interest is reflected in the `totalAssets()` of the vault, adjusting the exchange rate accordingly. On deposit and redeem accrued interest is added to the internal `_totalAssets` variable which tracks all deposits in the vault in a donation attack resistent manner.
 
